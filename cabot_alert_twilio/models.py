@@ -2,13 +2,10 @@ from os import environ as env
 
 from django.db import models
 from django.conf import settings
-from django.core.mail import send_mail
-from django.core.urlresolvers import reverse
 from django.template import Context, Template
+from django.urls import reverse
 
-from twilio.rest import TwilioRestClient
-from twilio import twiml
-import requests
+from twilio import rest
 import logging
 
 from cabot.cabotapp.alert import AlertPlugin, AlertPluginUserData
@@ -33,11 +30,12 @@ class TwilioPhoneCall(AlertPlugin):
         # No need to call to say things are resolved
         if service.overall_status != service.CRITICAL_STATUS:
             return
-        client = TwilioRestClient(
-            account_sid, auth_token)
         #FIXME: `user` is in fact a `profile`
         mobiles = TwilioUserData.objects.filter(user__user__in=duty_officers)
         mobiles = [m.prefixed_phone_number for m in mobiles if m.phone_number]
+        if not mobiles:
+            return
+        client = rest.Client(account_sid, auth_token)
         for mobile in mobiles:
             try:
                 client.calls.create(
@@ -46,7 +44,7 @@ class TwilioPhoneCall(AlertPlugin):
                     url=url,
                     method='GET',
                 )
-            except Exception, e:
+            except Exception as e:
                 logger.exception('Error making twilio phone call: %s' % e)
 
 class TwilioSMS(AlertPlugin):
@@ -61,10 +59,11 @@ class TwilioSMS(AlertPlugin):
 
         all_users = list(users) + list(duty_officers)
 
-        client = TwilioRestClient(
-            account_sid, auth_token)
         mobiles = TwilioUserData.objects.filter(user__user__in=all_users)
         mobiles = [m.prefixed_phone_number for m in mobiles if m.phone_number]
+        if not mobiles:
+            return
+        client = rest.Client(account_sid, auth_token)
         c = Context({
             'service': service,
             'host': settings.WWW_HTTP_HOST,
@@ -73,12 +72,12 @@ class TwilioSMS(AlertPlugin):
         message = Template(sms_template).render(c)
         for mobile in mobiles:
             try:
-                client.sms.messages.create(
+                client.messages.create(
                     to=mobile,
                     from_=outgoing_number,
                     body=message,
                 )
-            except Exception, e:
+            except Exception as e:
                 logger.exception('Error sending twilio sms: %s' % e)
 
 class TwilioUserData(AlertPluginUserData):

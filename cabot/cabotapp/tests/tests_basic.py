@@ -50,7 +50,7 @@ class LocalTestCase(APITestCase):
     def setUp(self):
         requests.get = Mock()
         requests.post = Mock()
-        rest.TwilioRestClient = Mock()
+        rest.Client = Mock()
         mail.send_mail = Mock()
         self.create_dummy_data()
         super(LocalTestCase, self).setUp()
