@@ -271,8 +271,12 @@ class TestCheckRun(LocalTestCase):
 
     @patch('cabot.cabotapp.alert.AlertPlugin._send_alert')
     @patch('cabot.cabotapp.alert.AlertPlugin._send_alert_update')
+    # Alert updates go only to plugins that implement send_alert_update.
+    # The HipChat plugin was the only bundled one that did, so give every
+    # plugin the method for this test.
+    @patch('cabot.cabotapp.alert.AlertPlugin.send_alert_update', create=True)
     @freeze_time('2017-03-02 10:30:43.714759')
-    def test_alert_acknowledgement(self, fake_send_alert_update, fake_send_alert):
+    def test_alert_acknowledgement(self, fake_send_alert_update_method, fake_send_alert_update, fake_send_alert):
         self.assertEqual(self.service.overall_status, Service.PASSING_STATUS)
         self.most_recent_result.succeeded = False
         self.most_recent_result.save()

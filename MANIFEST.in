@@ -4,3 +4,4 @@ include requirements.txt
 include requirements-plugins.txt
 include requirements-dev.txt
 include README.md
+include cabot_alert_*/LICENSE cabot_alert_*/README.md
