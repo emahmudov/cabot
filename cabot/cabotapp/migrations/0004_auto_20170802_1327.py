@@ -14,6 +14,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='Service',
             name='is_public',
-            field=models.BooleanField(default=False, help_text=b'The service will be shown in the public home', verbose_name=b'Is Public'),
+            field=models.BooleanField(default=False, help_text='The service will be shown in the public home', verbose_name='Is Public'),
         ),
     ]
