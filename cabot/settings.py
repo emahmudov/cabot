@@ -144,7 +144,6 @@ INSTALLED_APPS = (
     'django_filters',
     'compressor',
     'polymorphic',
-    'jsonify',
     'cabot.cabotapp',
     'rest_framework',
     'drf_spectacular',
