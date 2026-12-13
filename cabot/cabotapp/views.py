@@ -145,7 +145,7 @@ class SymmetricalForm(forms.ModelForm):
             instance.save()
         if instance.pk:
             for field in self.symmetrical_fields:
-                setattr(instance, field, self.cleaned_data[field])
+                getattr(instance, field).set(self.cleaned_data[field])
             self.save_m2m()
         return instance
 
@@ -263,7 +263,7 @@ class HttpStatusCheckForm(StatusCheckForm):
             }),
             'text_match': forms.TextInput(attrs={
                 'style': 'width: 100%',
-                'placeholder': '[Aa]rachnys\s+[Rr]ules',
+                'placeholder': r'[Aa]rachnys\s+[Rr]ules',
             }),
             'status_code': forms.TextInput(attrs={
                 'style': 'width: 20%',
