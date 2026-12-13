@@ -75,6 +75,11 @@ class JenkinsStatusCheck(StatusCheck):
           False if failing
         """
         last_result = recent_results[0]
+        if last_result.consecutive_failures is None:
+            # No job status, for example because Jenkins could not be
+            # reached. Python 2 ordered None before every number, so
+            # these results have always counted as passing.
+            return True
         return last_result.consecutive_failures <= debounce
 
 
