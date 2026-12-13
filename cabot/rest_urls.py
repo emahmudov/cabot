@@ -23,6 +23,9 @@ def create_viewset(arg_model, arg_fields, arg_read_only_fields=(), readonly=Fals
             fields = arg_fields
             read_only_fields = arg_read_only_fields
 
+    # The API schema names its components after the serializer class.
+    Serializer.__name__ = Serializer.__qualname__ = '%sSerializer' % arg_model.__name__
+
     viewset_class = None
     if readonly:
         viewset_class = viewsets.ReadOnlyModelViewSet
