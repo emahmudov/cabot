@@ -64,3 +64,10 @@ USER cabot
 FROM base AS production
 COPY --chown=cabot:cabot . /code/
 USER cabot
+# With DEBUG off, django-compressor only serves files compressed ahead of
+# time (COMPRESS_OFFLINE), so build them here, as the PyPI releases did.
+RUN DEBUG=false python manage.py collectstatic --noinput --verbosity 0 \
+    && DEBUG=false python manage.py compress --verbosity 0
+ENV PORT=5001
+EXPOSE 5001
+CMD ["sh", "-c", "exec gunicorn cabot.wsgi:application --config gunicorn.conf --bind 0.0.0.0:$PORT"]
