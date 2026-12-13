@@ -1,4 +1,7 @@
+import json
+
 from cabot.cabotapp.tests.tests_basic import LocalTestCase
+from django.urls import reverse
 from unittest.mock import Mock, patch
 
 from cabot.cabotapp.models import Service
@@ -55,3 +58,34 @@ class TestSlackAlerts(LocalTestCase):
         self.assertIn(u'Service Service reporting *failing* status: http://localhost/service/%s/' % self.service.id, message)
         self.assertIn(u'@test_user_slack_alias', message)
         self.assertIn(u'Checks failing:', message)
+
+    @patch.dict('os.environ', {'SLACK_ALERT_CHANNEL': 'alerts', 'SLACK_WEBHOOK_URL': 'https://slack.example.com/webhook'})
+    @patch('cabot_alert_slack.models.requests.post')
+    def test_webhook_request(self, fake_post):
+        self.service.overall_status = Service.CRITICAL_STATUS
+        self.service.old_overall_status = Service.PASSING_STATUS
+        self.slack_plugin._send_slack_alert('message text', self.service, color='danger', sender='Cabot')
+        (url,), kwargs = fake_post.call_args
+        payload = json.loads(kwargs['data'])
+        self.assertEqual(url, 'https://slack.example.com/webhook')
+        self.assertEqual(payload['channel'], '#alerts')
+        self.assertEqual(payload['username'], 'Cabot')
+        self.assertEqual(payload['attachments'][0]['title'], 'Service')
+        self.assertEqual(payload['attachments'][0]['text'], 'message text')
+        self.assertEqual(payload['attachments'][0]['color'], 'danger')
+        self.assertEqual(payload['attachments'][0]['callback_id'], 'acknowledge_%s' % self.service.id)
+
+    def test_acknowledge_callback(self):
+        payload = {
+            'callback_id': 'acknowledge_%s' % self.service.id,
+            'user': {'name': 'test_user_slack_alias'},
+            'attachment_id': '1',
+            'original_message': {'attachments': [{'id': 1, 'actions': [{'name': 'acknowledge'}]}]},
+        }
+        response = self.client.post(reverse('slack-message-callback'), {'payload': json.dumps(payload)})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.service.unexpired_acknowledgement().user, self.user)
+        self.assertEqual(response.json()['attachments'], [
+            {'id': 1, 'actions': []},
+            {'text': 'Acknowledged by @test_user_slack_alias', 'color': 'warning'},
+        ])
