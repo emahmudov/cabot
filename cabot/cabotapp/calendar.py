@@ -1,6 +1,6 @@
 import datetime
 from django.conf import settings
-from django.utils.timezone import now, get_current_timezone
+from django.utils.timezone import is_aware, make_aware, now
 from dateutil import rrule
 from icalendar import Calendar
 import requests
@@ -13,8 +13,8 @@ MAX_FUTURE = 60  # days
 
 
 def ensure_tzaware(dt):
-    if dt.tzinfo is None:
-        return get_current_timezone().localize(dt)
+    if not is_aware(dt):
+        return make_aware(dt)
     return dt
 
 

@@ -1,7 +1,7 @@
 import sys
 from importlib import reload
 
-from django.core.urlresolvers import reverse, clear_url_caches
+from django.urls import clear_url_caches, reverse
 from django.conf import settings
 from django.test.utils import override_settings
 from importlib import import_module

@@ -40,7 +40,7 @@ class AlertPlugin(PolymorphicModel):
 
 class AlertPluginUserData(PolymorphicModel):
     title = models.CharField(max_length=30, editable=False)
-    user = models.ForeignKey('UserProfile', editable=False)
+    user = models.ForeignKey('UserProfile', on_delete=models.CASCADE, editable=False)
 
     class Meta:
         unique_together = ('title', 'user',)

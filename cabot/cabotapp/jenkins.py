@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone as dt_timezone
 
 import jenkins
 from celery.utils.log import get_task_logger
@@ -41,8 +41,8 @@ def get_job_status(jenkins_config, jobname):
 
         if job['inQueue']:
             in_queued_since = job['queueItem']['inQueueSince']
-            time_blocked_since = datetime.utcfromtimestamp(
-                float(in_queued_since) / 1000).replace(tzinfo=timezone.utc)
+            time_blocked_since = datetime.fromtimestamp(
+                float(in_queued_since) / 1000, tz=dt_timezone.utc)
             ret['blocked_build_time'] = (timezone.now() - time_blocked_since).total_seconds()
             ret['queued_job_number'] = job['lastBuild']['number']
         return ret

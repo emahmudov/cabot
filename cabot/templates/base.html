@@ -69,7 +69,10 @@
               </li>
               <li class="divider"></li>
               <li>
-                <a href="{% url "logout" %}"><i class="glyphicon glyphicon-log-out"></i> Log out</a>
+                <form method="post" action="{% url "logout" %}" class="logout-form">
+                  {% csrf_token %}
+                  <button type="submit"><i class="glyphicon glyphicon-log-out"></i> Log out</button>
+                </form>
               </li>
             </ul>
           </li>

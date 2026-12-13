@@ -3,7 +3,7 @@ from cabot.cabotapp.views import CheckCreateView
 from cabot.cabotapp.views import CheckUpdateView
 from cabot.cabotapp.views import StatusCheckForm
 from django.http import HttpResponseRedirect
-from django.core.urlresolvers import reverse
+from django.urls import reverse
 
 class SkeletonStatusCheck(StatusCheck):
     edit_url_name = 'update-skeleton-check'

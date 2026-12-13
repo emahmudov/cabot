@@ -1,6 +1,5 @@
 from django.db import models as model_fields
 from django.conf import settings
-from django.conf.urls import url, include
 from django.contrib.auth import models as django_models
 
 from polymorphic.models import PolymorphicModel

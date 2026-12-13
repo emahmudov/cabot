@@ -16,16 +16,15 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from django.core.urlresolvers import reverse, reverse_lazy
 from django.core.validators import URLValidator
 from django.db import transaction
 from django.db.models.functions import Lower
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse, reverse_lazy
 from django.template import RequestContext, loader
 from django.utils import timezone
 from django.utils.decorators import method_decorator
-from django.utils.timezone import utc
 from django.views.generic import (CreateView, DeleteView, DetailView, ListView,
                                   TemplateView, UpdateView, View)
 from cabot.cabotapp.models import (GraphiteStatusCheck, HttpStatusCheck, ICMPStatusCheck,
@@ -1003,7 +1002,7 @@ class ShiftListView(LoginRequiredMixin, CommonListView):
 
     def get_queryset(self):
         return Shift.objects.filter(
-            end__gt=datetime.utcnow().replace(tzinfo=utc),
+            end__gt=timezone.now(),
             deleted=False).order_by('start')
 
 
@@ -1080,7 +1079,7 @@ def checks_run_recently(request):
     """
     Checks whether or not stuff is running by looking to see if checks have run in last 10 mins
     """
-    ten_mins = datetime.utcnow().replace(tzinfo=utc) - timedelta(minutes=10)
+    ten_mins = timezone.now() - timedelta(minutes=10)
     most_recent = StatusCheckResult.objects.filter(time_complete__gte=ten_mins)
     if most_recent.exists():
         return HttpResponse('Checks running')
