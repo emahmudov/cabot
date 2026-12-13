@@ -10,7 +10,7 @@ import re
 @csrf_exempt
 def slack_message_callback(request):
     payload = json.loads(request.POST['payload'])
-    service_id = re.match('acknowledge_(\d+)', payload['callback_id']).groups()[0]
+    service_id = re.match(r'acknowledge_(\d+)', payload['callback_id']).groups()[0]
 
     slack_alias = payload['user']['name']
     # .user.user to go through user_profile -> user...

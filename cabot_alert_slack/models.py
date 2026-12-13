@@ -4,7 +4,6 @@ from cabot.cabotapp.alert import AlertPlugin, AlertPluginUserData
 from os import environ as env
 
 from django.conf import settings
-from django.core.urlresolvers import reverse
 from django.template import Context, Template
 
 import requests

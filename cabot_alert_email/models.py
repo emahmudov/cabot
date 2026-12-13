@@ -2,7 +2,6 @@ from os import environ as env
 
 from django.conf import settings
 from django.core.mail import send_mail
-from django.core.urlresolvers import reverse
 from django.template import Context, Template
 
 from cabot.cabotapp.alert import AlertPlugin
