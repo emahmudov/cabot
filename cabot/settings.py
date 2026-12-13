@@ -147,6 +147,7 @@ INSTALLED_APPS = (
     'jsonify',
     'cabot.cabotapp',
     'rest_framework',
+    'drf_spectacular',
     'dal',
     'dal_select2',
     'django.contrib.admin',
@@ -269,7 +270,13 @@ REST_FRAMEWORK = {
     'DEFAULT_FILTER_BACKENDS': [
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.OrderingFilter',
-    ]
+    ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Cabot API',
+    'DESCRIPTION': 'An API to create and view Cabot checks and services.',
 }
 
 AUTHENTICATION_BACKENDS = (

@@ -33,7 +33,7 @@ def create_viewset(arg_model, arg_fields, arg_read_only_fields=(), readonly=Fals
         queryset = arg_model.objects
         serializer_class = Serializer
         ordering = ['id']
-        filter_fields = arg_fields
+        filterset_fields = arg_fields
 
     return ViewSet
 

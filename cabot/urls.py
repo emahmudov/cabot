@@ -21,7 +21,7 @@ from cabot.cabotapp.views import (InstanceListView, InstanceDetailView,
 from cabot.cabotapp.utils import cabot_needs_setup
 
 from cabot import rest_urls
-from rest_framework.documentation import include_docs_urls
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from django.contrib import admin
 from django.views.generic.base import RedirectView
@@ -169,7 +169,8 @@ urlpatterns = [
      re_path(r'^api-auth/', include('rest_framework.urls', namespace='rest_framework')),
      re_path(r'^api/', include(rest_urls.router.urls)),
      re_path(r'^api/oncall', view=OnCallView.as_view(), name='oncall'),
-     re_path(r'^docs/', include_docs_urls(title="Cabot API", description="An API to create and view Cabot checks and services."))
+     re_path(r'^docs/schema/$', view=SpectacularAPIView.as_view(), name='api-schema'),
+     re_path(r'^docs/$', view=SpectacularSwaggerView.as_view(url_name='api-schema'), name='api-docs'),
 ]
 
 def append_plugin_urls():
