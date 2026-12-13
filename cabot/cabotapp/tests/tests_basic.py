@@ -27,7 +27,7 @@ from django.test.utils import override_settings
 from django.test import TestCase
 from django.utils import timezone
 from freezegun import freeze_time
-from mock import Mock, patch
+from unittest.mock import Mock, patch
 from rest_framework import status, HTTP_HEADER_ENCODING
 from rest_framework.reverse import reverse as api_reverse
 from rest_framework.test import APITestCase
@@ -41,7 +41,7 @@ celery_logger.setLevel(logging.WARNING)
 
 def get_content(fname):
     path = os.path.join(os.path.dirname(__file__), 'fixtures/%s' % fname)
-    with open(path) as f:
+    with open(path, 'rb') as f:
         return f.read()
 
 
@@ -178,7 +178,7 @@ def jenkins_blocked_response(*args, **kwargs):
 def fake_http_200_response(*args, **kwargs):
     resp = Mock()
     resp.content = get_content('http_response.html')
-    resp.text = unicode(resp.content, 'utf-8')
+    resp.text = resp.content.decode('utf-8')
     resp.status_code = 200
     return resp
 
@@ -186,7 +186,7 @@ def fake_http_200_response(*args, **kwargs):
 def fake_http_404_response(*args, **kwargs):
     resp = Mock()
     resp.content = get_content('http_response.html')
-    resp.text = unicode(resp.content, 'utf-8')
+    resp.text = resp.content.decode('utf-8')
     resp.status_code = 404
     return resp
 
@@ -561,28 +561,28 @@ class TestWebInterface(LocalTestCase):
 
     def test_404_page_anonymous_user(self):
         response = self.client.get('/not/found/for/sure')
-        self.assertIn('Page not found.', response.content)
-        self.assertNotIn('Profile Settings', response.content)
+        self.assertIn('Page not found.', response.content.decode())
+        self.assertNotIn('Profile Settings', response.content.decode())
         self.assertEqual(response.status_code, 404)
 
     def test_404_page_logged_in_user(self):
         self.client.login(username=self.username, password=self.password)
         response = self.client.get('/not/found/for/sure')
-        self.assertIn('Page not found.', response.content)
-        self.assertIn('Profile Settings', response.content)
+        self.assertIn('Page not found.', response.content.decode())
+        self.assertIn('Profile Settings', response.content.decode())
         self.assertEqual(response.status_code, 404)
 
     def test_set_recovery_instructions(self):
         # Get service page - will get 200 from login page
         resp = self.client.get(reverse('update-service', kwargs={'pk':self.service.id}), follow=True)
         self.assertEqual(resp.status_code, 200)
-        self.assertIn('username', resp.content)
+        self.assertIn('username', resp.content.decode())
 
         # Log in
         self.client.login(username=self.username, password=self.password)
         resp = self.client.get(reverse('update-service', kwargs={'pk':self.service.id}))
         self.assertEqual(resp.status_code, 200)
-        self.assertNotIn('username', resp.content)
+        self.assertNotIn('username', resp.content.decode())
 
         snippet_link = 'https://sub.hackpad.com/wiki-7YaNlsC11bB.js'
         self.assertEqual(self.service.hackpad_id, None)
@@ -608,7 +608,7 @@ class TestWebInterface(LocalTestCase):
             follow=True,
         )
         self.assertEqual(resp.status_code, 200)
-        self.assertIn('valid JS snippet link', resp.content)
+        self.assertIn('valid JS snippet link', resp.content.decode())
         reloaded = Service.objects.get(id=self.service.id)
         # Still the same
         self.assertEqual(reloaded.hackpad_id, snippet_link)
@@ -646,12 +646,12 @@ class TestWebInterface(LocalTestCase):
     def test_about_page(self):
         response = self.client.get(reverse('about-cabot'))
         self.assertEqual(response.status_code, 200)
-        self.assertIn('Version:', response.content)
+        self.assertIn('Version:', response.content.decode())
 
     def test_public_page_empty(self):
         response = self.client.get(reverse('public'))
         self.assertEqual(response.status_code, 200)
-        self.assertIn('No available services monitoring', response.content)
+        self.assertIn('No available services monitoring', response.content.decode())
 
     def test_public_page_with_public_service(self):
         Service.objects.create(
@@ -660,7 +660,7 @@ class TestWebInterface(LocalTestCase):
         )
         response = self.client.get(reverse('public'))
         self.assertEqual(response.status_code, 200)
-        self.assertIn('Public service without url', response.content)
+        self.assertIn('Public service without url', response.content.decode())
 
     def test_public_page_with_public_service_with_url(self):
         Service.objects.create(
@@ -671,7 +671,7 @@ class TestWebInterface(LocalTestCase):
         response = self.client.get(reverse('public'))
         self.assertEqual(response.status_code, 200)
         expected = '<a href="http://example.com/" title="http://example.com/" target="_blank">Public service with url</a>'
-        self.assertIn(expected, response.content)
+        self.assertIn(expected, response.content.decode())
 
     def test_favicon_ico(self):
         response = self.client.get('/favicon.ico')
@@ -1160,7 +1160,7 @@ class TestAlerts(LocalTestCase):
         })
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn('alert-success', response.content)
+        self.assertIn('alert-success', response.content.decode())
 
     def test_update_profile_fail(self):
         url = reverse('update-alert-user-data', kwargs={'pk':self.user.id, 'alerttype': 'General'})
@@ -1170,7 +1170,7 @@ class TestAlerts(LocalTestCase):
             "first_name": "Test Name" * 20  # Name too long
         })
 
-        self.assertIn('alert-danger', response.content)
+        self.assertIn('alert-danger', response.content.decode())
 
 class TestCleanUpTask(LocalTestCase):
     def setUp(self):
@@ -1310,19 +1310,19 @@ class TestMinimizeTargets(LocalTestCase):
 class TestHttpStatusCheck(TestCase):
 
     PATTERN_DATASET = [
-        {"pattern": u"буюЯзйЪ", "content": "буюЯзйЪ", "result": True},
-        {"pattern": u"юЯз", "content": "буюЯзйЪ", "result": True},
-        {"pattern": u"юЯз1", "content": "буюЯзйЪ", "result": False},
-        {"pattern": u"sti", "content": "testing", "result": True},
-        {"pattern": u"testing", "content": "testing", "result": True},
-        {"pattern": u"test", "content": "testing", "result": True},
+        {"pattern": u"буюЯзйЪ", "content": "буюЯзйЪ".encode("utf-8"), "result": True},
+        {"pattern": u"юЯз", "content": "буюЯзйЪ".encode("utf-8"), "result": True},
+        {"pattern": u"юЯз1", "content": "буюЯзйЪ".encode("utf-8"), "result": False},
+        {"pattern": u"sti", "content": b"testing", "result": True},
+        {"pattern": u"testing", "content": b"testing", "result": True},
+        {"pattern": u"test", "content": b"testing", "result": True},
         {"pattern": u"test", "content": u"testing", "result": True},
-        {"pattern": u"ting", "content": "testing", "result": True},
-        {"pattern": u"日出處天子", "content": "日出處天子", "result": True},
-        {"pattern": u"出處", "content": "日出處天子", "result": True},
+        {"pattern": u"ting", "content": b"testing", "result": True},
+        {"pattern": u"日出處天子", "content": "日出處天子".encode("utf-8"), "result": True},
+        {"pattern": u"出處", "content": "日出處天子".encode("utf-8"), "result": True},
         {"pattern": u"出處", "content": u"日出處天子", "result": True},
-        {"pattern": u"日出天子", "content": "日出處天子", "result": False},
-        {"pattern": u"юЯз", "content": "日出處天子", "result": False},
+        {"pattern": u"日出天子", "content": "日出處天子".encode("utf-8"), "result": False},
+        {"pattern": u"юЯз", "content": "日出處天子".encode("utf-8"), "result": False},
         {"pattern": u"юЯз", "content": u"日出處天子", "result": False}
     ]
 

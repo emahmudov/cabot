@@ -1,6 +1,6 @@
 import subprocess
 
-from mock import patch
+from unittest.mock import patch
 
 from cabot.cabotapp.models import (
     ICMPStatusCheck,

@@ -9,7 +9,7 @@ from cabot.cabotapp.models import JenkinsConfig
 from cabot.cabotapp.models.jenkins_check_plugin import JenkinsStatusCheck
 from django.utils import timezone
 from freezegun import freeze_time
-from mock import create_autospec, patch
+from unittest.mock import create_autospec, patch
 
 
 class TestGetStatus(unittest.TestCase):

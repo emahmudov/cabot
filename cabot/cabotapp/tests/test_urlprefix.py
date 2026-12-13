@@ -1,4 +1,5 @@
 import sys
+from importlib import reload
 
 from django.core.urlresolvers import reverse, clear_url_caches
 from django.conf import settings
@@ -7,7 +8,7 @@ from importlib import import_module
 
 from rest_framework import status, HTTP_HEADER_ENCODING
 
-from tests_basic import LocalTestCase
+from .tests_basic import LocalTestCase
 
 class override_local_settings(override_settings):
     def clear_cache(self):
@@ -84,7 +85,7 @@ class URLPrefixTestCase(LocalTestCase):
             self.assertEqual(response.status_code, before_services.status_code)
             self.assertNotEqual(response.content, before_services.content)
 
-            self.assertIn(reverse('services'), response.content)
+            self.assertIn(reverse('services'), response.content.decode())
 
             response_systemstatus = self.client.get(reverse('system-status'))
 

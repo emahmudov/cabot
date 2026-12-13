@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.shortcuts import resolve_url
 from django.test import TestCase
 
-from mock import patch
+from unittest.mock import patch
 
 from cabot.cabotapp.alert import AlertPlugin
 from cabot.cabotapp.models import Service
@@ -33,7 +33,7 @@ class PluginSettingsTest(TestCase):
 
         resp = self.client.post(resolve_url('plugin-settings', plugin_name=plugin.title), {'enabled': False}, follow=True)
         self.assertEqual(resp.status_code, 200)
-        self.assertIn('Updated Successfully', resp.content)
+        self.assertIn('Updated Successfully', resp.content.decode())
 
     @patch('cabot.cabotapp.alert.AlertPlugin._send_alert')
     def test_plugin_alert_test(self, fake_send_alert):
@@ -41,7 +41,7 @@ class PluginSettingsTest(TestCase):
 
         resp = self.client.post(resolve_url('alert-test-plugin'), {'alert_plugin': plugin.id, 'old_status': 'PASSING', 'new_status': 'ERROR'})
         self.assertEqual(resp.status_code, 200)
-        self.assertIn('ok', resp.content)
+        self.assertIn('ok', resp.content.decode())
         fake_send_alert.assert_called()
 
     @patch('cabot.cabotapp.alert.AlertPlugin._send_alert')
@@ -57,5 +57,5 @@ class PluginSettingsTest(TestCase):
 
         resp = self.client.post(resolve_url('alert-test'), {'service': service.id, 'old_status': 'PASSING', 'new_status': 'ERROR'})
         self.assertEqual(resp.status_code, 200)
-        self.assertIn('ok', resp.content)
+        self.assertIn('ok', resp.content.decode())
         fake_send_alert.assert_called()
