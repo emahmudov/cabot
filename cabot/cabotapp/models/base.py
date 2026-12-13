@@ -820,10 +820,11 @@ class StatusCheckResult(models.Model):
 
     class Meta:
         ordering = ['-time_complete']
-        index_together = (
-            ('status_check', 'time_complete'),
-            ('status_check', 'id'),  # used to speed up StatusCheck.last_result
-        )
+        indexes = [
+            models.Index(fields=['status_check', 'time_complete'], name='cabotapp_result_check_time'),
+            # used to speed up StatusCheck.last_result
+            models.Index(fields=['status_check', 'id'], name='cabotapp_result_check_id'),
+        ]
 
     def __str__(self):
         return '%s: %s @%s' % (self.status, self.status_check.name, self.time)
