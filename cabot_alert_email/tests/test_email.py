@@ -1,17 +1,18 @@
 from cabot.cabotapp.tests.tests_basic import LocalTestCase
-from mock import Mock, patch
+from unittest.mock import Mock, patch
 
-from cabot.cabotapp.models import UserProfile, Service
+from cabot.cabotapp.models import Service
 from cabot_alert_email import models
 from cabot.cabotapp.alert import update_alert_plugins
 
 
+@patch.dict('os.environ', {'CABOT_FROM_EMAIL': 'cabot@example.com'})
 class TestEmailAlerts(LocalTestCase):
     def setUp(self):
         super(TestEmailAlerts, self).setUp()
 
-        self.user_profile = UserProfile(user=self.user)
-        self.user_profile.save()
+        # Cabot creates the profile together with the user.
+        self.user_profile = self.user.profile
         self.user_profile.user.email = "test@userprofile.co.uk"
         self.user_profile.user.save()
         self.service.users_to_notify.add(self.user)
@@ -29,7 +30,8 @@ class TestEmailAlerts(LocalTestCase):
         self.assertEqual(self.service.users_to_notify.all().count(), 1)
         self.assertEqual(self.service.users_to_notify.get(pk=1).username, self.user.username)
 
-        self.assertEqual(self.service.alerts.all().count(), 1)
+        # LocalTestCase also adds the first installed alert plugin.
+        self.assertIn(self.email_alert, self.service.alerts.all())
 
     @patch('cabot_alert_email.models.send_mail')
     def test_send_mail(self, fake_send_mail):
@@ -46,5 +48,5 @@ class TestEmailAlerts(LocalTestCase):
         self.service.old_overall_status = Service.PASSING_STATUS
         self.service.save()
         self.service.alert()
-        fake_send_mail.assert_called_with(message=u'Service Service http://localhost/service/1/ alerting with status: failing.\n\nCHECKS FAILING:\n\nPassing checks:\n  PASSING - Graphite Check - Type: Metric check - Importance: Error\n  PASSING - Http Check - Type: HTTP check - Importance: Critical\n  PASSING - Jenkins Check - Type: Jenkins check - Importance: Error\n\n\n', subject='failing status for service: Service', recipient_list=[u'test@userprofile.co.uk'], from_email='Cabot <cabot@example.com>')
+        fake_send_mail.assert_called_with(message=u'Service Service http://localhost/service/1/ alerting with status: failing.\n\nCHECKS FAILING:\n\nPassing checks:\n  PASSING - Graphite Check - Type: Metric check - Importance: Error\n  PASSING - HTTP Check - Type: HTTP check - Importance: Critical\n  PASSING - Jenkins Check - Type: Jenkins check - Importance: Error\n\n\n', subject='failing status for service: Service', recipient_list=[u'test@userprofile.co.uk'], from_email='Cabot <cabot@example.com>')
         

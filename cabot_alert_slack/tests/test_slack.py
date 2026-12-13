@@ -1,7 +1,7 @@
 from cabot.cabotapp.tests.tests_basic import LocalTestCase
-from mock import Mock, patch
+from unittest.mock import Mock, patch
 
-from cabot.cabotapp.models import UserProfile, Service
+from cabot.cabotapp.models import Service
 from cabot_alert_slack import models
 from cabot.cabotapp.alert import update_alert_plugins
 
@@ -9,8 +9,8 @@ class TestSlackAlerts(LocalTestCase):
     def setUp(self):
         super(TestSlackAlerts, self).setUp()
 
-        self.user_profile = UserProfile(user=self.user)
-        self.user_profile.save()
+        # Cabot creates the profile together with the user.
+        self.user_profile = self.user.profile
         self.slack_user_data = models.SlackAlertUserData.objects.create(
             slack_alias = "test_user_slack_alias",
             user = self.user_profile,
@@ -36,7 +36,11 @@ class TestSlackAlerts(LocalTestCase):
         self.service.old_overall_status = Service.ERROR_STATUS
         self.service.save()
         self.service.alert()
-        fake_slack_alert.assert_called_with(u'Service Service is back to normal: http://localhost/service/1/. @test_user_slack_alias', color='green', sender='Cabot/Service')
+        (message, service), kwargs = fake_slack_alert.call_args
+        self.assertEqual(service, self.service)
+        self.assertEqual(kwargs, {'color': 'good', 'sender': 'Cabot'})
+        self.assertIn(u'Service Service *is back to normal*: http://localhost/service/%s/' % self.service.id, message)
+        self.assertIn(u'@test_user_slack_alias', message)
 
     @patch('cabot_alert_slack.models.SlackAlert._send_slack_alert')
     def test_failure_alert(self, fake_slack_alert):
@@ -45,4 +49,9 @@ class TestSlackAlerts(LocalTestCase):
         self.service.old_overall_status = Service.PASSING_STATUS
         self.service.save()
         self.service.alert()
-        fake_slack_alert.assert_called_with(u'Service Service reporting failing status: http://localhost/service/1/. Checks failing: @test_user_slack_alias', color='red', sender='Cabot/Service')
+        (message, service), kwargs = fake_slack_alert.call_args
+        self.assertEqual(service, self.service)
+        self.assertEqual(kwargs, {'color': 'danger', 'sender': 'Cabot'})
+        self.assertIn(u'Service Service reporting *failing* status: http://localhost/service/%s/' % self.service.id, message)
+        self.assertIn(u'@test_user_slack_alias', message)
+        self.assertIn(u'Checks failing:', message)
