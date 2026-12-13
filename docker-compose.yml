@@ -1,53 +1,57 @@
-version: '2'
+# Development stack: the web app, a Celery worker and Celery beat, with
+# PostgreSQL and Redis.
+#
+#   docker compose up --build
+#
+# Settings come from conf/default.env. To override some of them, copy
+# conf/development.env.example to conf/development.env and edit it.
+
+x-cabot: &cabot
+  build:
+    context: .
+    target: dev
+  image: cabot:dev
+  volumes:
+    - .:/code
+  env_file:
+    - conf/default.env
+    - path: conf/development.env
+      required: false
+  depends_on:
+    - db
+    - redis
+
 services:
   web:
-    extends:
-      file: docker-compose-base.yml
-      service: base
-    env_file:
-      - conf/development.env
+    <<: *cabot
     command: python manage.py runserver 0.0.0.0:5001
     ports:
       - "5001:5001"
-    links:
-      - redis
-      - db
 
   worker:
-    extends:
-      file: docker-compose-base.yml
-      service: base
-    env_file:
-      - conf/development.env
-    command: celery worker -A cabot --loglevel=DEBUG --concurrency=16 -Ofair
+    <<: *cabot
+    command: celery -A cabot worker --loglevel=DEBUG --concurrency=16 -Ofair
     environment:
-      - SKIP_INIT=1
-      - WAIT_FOR_MIGRATIONS=1
-    links:
-      - redis
-      - db
+      SKIP_INIT: "1"
+      WAIT_FOR_MIGRATIONS: "1"
 
   beat:
-    extends:
-      file: docker-compose-base.yml
-      service: base
-    env_file:
-      - conf/development.env
-    command: celery beat -A cabot --loglevel=DEBUG
+    <<: *cabot
+    command: celery -A cabot beat --loglevel=DEBUG
     environment:
-      - SKIP_INIT=1
-      - WAIT_FOR_MIGRATIONS=1
-    links:
-      - redis
-      - db
-
-  redis:
-    image: redis:alpine
+      SKIP_INIT: "1"
+      WAIT_FOR_MIGRATIONS: "1"
 
   db:
-    image: postgres:alpine
+    image: postgres:18-alpine
+    environment:
+      # Development only: the default DATABASE_URL has no password.
+      POSTGRES_HOST_AUTH_METHOD: trust
     volumes:
-      - datavolume:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
+
+  redis:
+    image: redis:8-alpine
 
 volumes:
-  datavolume:
+  postgres-data:

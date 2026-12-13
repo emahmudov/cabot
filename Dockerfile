@@ -1,42 +1,66 @@
-FROM node:4-alpine
+# syntax=docker/dockerfile:1
 
-ENV PYTHONUNBUFFERED 1
+ARG PYTHON_VERSION=3.14
+ARG NODE_VERSION=26
 
-RUN mkdir /code
+# Build wheels for all Python dependencies. python-ldap has no binary wheel,
+# so the compiler and LDAP headers live only in this stage.
+FROM python:${PYTHON_VERSION}-slim AS wheels
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        libldap-dev \
+        libsasl2-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt requirements-plugins.txt requirements-dev.txt /tmp/
+RUN pip wheel --no-cache-dir --wheel-dir /wheels \
+        -r /tmp/requirements.txt \
+        -r /tmp/requirements-plugins.txt \
+        -r /tmp/requirements-dev.txt
 
+# django-compressor runs the CoffeeScript and LESS compilers for the inline
+# scripts and the stylesheet used by the templates.
+FROM node:${NODE_VERSION}-trixie-slim AS node-tools
+RUN npm install --global --prefix /opt/node-tools \
+        coffeescript@2.7.1 \
+        less@4.9.1
+
+FROM python:${PYTHON_VERSION}-slim AS base
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PATH=/opt/node-tools/bin:$PATH
+# libldap and libsasl2 are needed at run time by python-ldap, libatomic and
+# libstdc++ by node, ping by the ICMP check.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        iputils-ping \
+        libatomic1 \
+        libldap2 \
+        libsasl2-2 \
+        libstdc++6 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 cabot \
+    && install -d -o cabot -g cabot /code
+COPY --from=node-tools /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-tools /opt/node-tools /opt/node-tools
 WORKDIR /code
-
-RUN apk add --no-cache \
-        python-dev \
-        py-pip \
-        postgresql-dev \
-        gcc \
-        curl \
-        curl-dev \
-        libcurl \
-        musl-dev \
-        libffi-dev \
-        openldap-dev \
-        ca-certificates \
-        bash
-
-RUN npm config set unsafe-perm true
-RUN npm install -g \
-        --registry http://registry.npmjs.org/ \
-        coffee-script \
-        less@1.3
-
-RUN pip install --upgrade pip
-
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY requirements-dev.txt ./
-RUN pip install --no-cache-dir -r requirements-dev.txt
-
-COPY requirements-plugins.txt ./
-RUN pip install --no-cache-dir -r requirements-plugins.txt
-
-ADD . /code/
-
+COPY requirements.txt requirements-plugins.txt ./
+RUN --mount=type=bind,from=wheels,source=/wheels,target=/wheels \
+    pip install --no-index --find-links=/wheels \
+        -r requirements.txt -r requirements-plugins.txt
 ENTRYPOINT ["./docker-entrypoint.sh"]
+
+# Image for local development and for running the test suite.
+FROM base AS dev
+COPY requirements-dev.txt ./
+RUN --mount=type=bind,from=wheels,source=/wheels,target=/wheels \
+    pip install --no-index --find-links=/wheels -r requirements-dev.txt
+COPY --chown=cabot:cabot . /code/
+USER cabot
+
+# Default target: the production image.
+FROM base AS production
+COPY --chown=cabot:cabot . /code/
+USER cabot

@@ -1,13 +1,14 @@
-version: '2'
+# Runs the test suite in the development image:
+#
+#   docker compose -f docker-compose-test.yml run --rm --build test
+
 services:
   test:
-    extends:
-      file: docker-compose-base.yml
-      service: base
-    entrypoint: /usr/bin/python
-    command: manage.py test -v2
+    build:
+      context: .
+      target: dev
+    image: cabot:dev
     env_file:
-        - conf/test.env
-  sut:
-    image: ubuntu
-    command: "true"
+      - conf/default.env
+      - conf/test.env
+    command: bin/test_with_coverage -v2

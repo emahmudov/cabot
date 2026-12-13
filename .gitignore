@@ -23,3 +23,7 @@ build/
 .idea
 Pipfile.lock
 .tox/
+
+# Output of bin/test_with_coverage
+test-results/
+.coverage

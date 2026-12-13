@@ -1,0 +1,11 @@
+.git
+.tox
+.venv
+venv
+**/__pycache__
+**/*.pyc
+cabot/.collectstatic
+test-results
+conf/*.env
+!conf/default.env
+!conf/test.env
