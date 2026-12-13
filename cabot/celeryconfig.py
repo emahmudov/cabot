@@ -9,3 +9,7 @@ backend = os.environ.get('CELERY_RESULT_BACKEND', None)
 task_default_queue = os.environ.get('CELERY_DEFAULT_QUEUE', 'celery')
 
 timezone = 'UTC'
+
+# Keep retrying the broker connection at worker start-up, as Celery 5 did
+# by default before this became a separate setting.
+broker_connection_retry_on_startup = True
