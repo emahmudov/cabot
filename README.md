@@ -1,6 +1,6 @@
 Cabot
 =====
-[![Build Status](https://travis-ci.org/arachnys/cabot.svg?branch=master)](https://travis-ci.org/arachnys/cabot) 
+[![Tests](https://github.com/arachnys/cabot/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/arachnys/cabot/actions/workflows/tests.yml)
 [![PyPI version](https://badge.fury.io/py/cabot.svg)](https://badge.fury.io/py/cabot)
 [![Coverage Status](https://codecov.io/github/arachnys/cabot/coverage.svg?branch=master)](https://codecov.io/github/arachnys/cabot?branch=master)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -39,6 +39,40 @@ Cabot is written in Python and uses [Django](https://www.djangoproject.com/), [B
 ## Quickstart
 
 Using Docker: Deploy in 5 minutes or less using [official quickstart guide at cabotapp.com](http://cabotapp.com/qs/quickstart.html). (See also https://hub.docker.com/r/cabotapp/cabot/)
+
+## Development
+
+Cabot runs on Python 3.14 and Django 5.2 LTS, with Celery 5 for the check
+and alert tasks, PostgreSQL for the data and Redis as the Celery broker.
+Everything runs in Docker, so Docker with the Compose plugin is the only
+requirement.
+
+Start the web app, a Celery worker, Celery beat, PostgreSQL and Redis:
+
+```
+docker compose up --build
+```
+
+Cabot is then available at http://localhost:5001. The settings come from
+`conf/default.env`; to change some of them, copy
+`conf/development.env.example` to `conf/development.env` and edit it.
+
+Run the test suite:
+
+```
+docker compose -f docker-compose-test.yml run --rm --build test
+```
+
+The `Dockerfile` builds a development image (`--target dev`, with the test
+tools) and, by default, a production image that runs as an unprivileged
+user.
+
+### Alert plugins
+
+The email, Slack and Twilio (SMS and phone call) alert plugins are part of
+this repository (`cabot_alert_email`, `cabot_alert_slack` and
+`cabot_alert_twilio`) and are enabled with `CABOT_PLUGINS_ENABLED` as
+before. Other plugins can be listed in `requirements-plugins.txt`.
 
 ## How it works
 

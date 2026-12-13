@@ -9,4 +9,9 @@ Django upgrades. It keeps its module name, so existing
 `CABOT_PLUGINS_ENABLED` settings, database tables and migrations stay
 valid.
 
+The upstream master branch has three later fixes that were never released
+(duty officers are added to the recipients of critical alerts, recipients
+are deduplicated, no email is sent without recipients). They change who
+receives emails, so they are not included here yet.
+
 Licensed under the MIT license, see [LICENSE](LICENSE).
