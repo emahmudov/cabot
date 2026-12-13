@@ -10,7 +10,7 @@ cabot.egg-info
 cabot/static/
 .env
 .DS_Store
-celerybeat-schedule
+celerybeat-schedule*
 *.pyc
 *.swp
 *.orig
