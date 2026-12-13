@@ -35,7 +35,7 @@ class JenkinsStatusCheck(StatusCheck):
             # If something else goes wrong, we will *not* fail - otherwise
             # a lot of services seem to fail all at once.
             # Ugly to do it here but...
-            result.error = u'Error fetching from Jenkins - %s' % e.message
+            result.error = u'Error fetching from Jenkins - %s' % (e,)
             result.succeeded = True
             return result
 

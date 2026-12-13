@@ -14,8 +14,8 @@ class AlertPlugin(PolymorphicModel):
 
     author = None
 
-    def __unicode__(self):
-        return u'%s' % (self.title)
+    def __str__(self):
+        return '%s' % (self.title)
 
     def _send_alert(self, service, users, duty_officers):
         """
@@ -45,8 +45,8 @@ class AlertPluginUserData(PolymorphicModel):
     class Meta:
         unique_together = ('title', 'user',)
 
-    def __unicode__(self):
-        return u'%s' % (self.title)
+    def __str__(self):
+        return '%s' % (self.title)
 
     def serialize(self):
         return {}

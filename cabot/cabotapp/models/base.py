@@ -1,4 +1,3 @@
-import itertools
 import json
 import re
 import subprocess
@@ -165,7 +164,7 @@ class CheckGroupMixin(models.Model):
         help_text='Link to the service runbook on your wiki.'
     )
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     def most_severe(self, check_list):
@@ -390,14 +389,14 @@ class Snapshot(models.Model):
 class ServiceStatusSnapshot(Snapshot):
     service = models.ForeignKey(Service, related_name='snapshots')
 
-    def __unicode__(self):
+    def __str__(self):
         return u"%s: %s" % (self.service.name, self.overall_status)
 
 
 class InstanceStatusSnapshot(Snapshot):
     instance = models.ForeignKey(Instance, related_name='snapshots')
 
-    def __unicode__(self):
+    def __str__(self):
         return u"%s: %s" % (self.instance.name, self.overall_status)
 
 
@@ -515,7 +514,7 @@ class StatusCheck(PolymorphicModel):
     class Meta(PolymorphicModel.Meta):
         ordering = ['name']
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     def recent_results(self):
@@ -539,8 +538,8 @@ class StatusCheck(PolymorphicModel):
             result.succeeded = False
         except Exception as e:
             result = StatusCheckResult(status_check=self)
-            logger.error(u"Error performing check: %s" % (e.message,))
-            result.error = u'Error in performing check: %s' % (e.message,)
+            logger.error(u"Error performing check: %s" % (e,))
+            result.error = u'Error in performing check: %s' % (e,)
             result.succeeded = False
         finish = timezone.now()
         result.time = start
@@ -620,7 +619,10 @@ class ICMPStatusCheck(StatusCheck):
             result.succeeded = True
         except subprocess.CalledProcessError as e:
             result.succeeded = False
-            result.error = e.output
+            output = e.output
+            if isinstance(output, bytes):
+                output = output.decode('utf-8', 'replace')
+            result.error = output
 
         return result
 
@@ -629,14 +631,14 @@ def minimize_targets(targets):
     split = [target.split(".") for target in targets]
 
     prefix_nodes_in_common = 0
-    for i, nodes in enumerate(itertools.izip(*split)):
+    for i, nodes in enumerate(zip(*split)):
         if any(node != nodes[0] for node in nodes):
             prefix_nodes_in_common = i
             break
     split = [nodes[prefix_nodes_in_common:] for nodes in split]
 
     suffix_nodes_in_common = 0
-    for i, nodes in enumerate(reversed(zip(*split))):
+    for i, nodes in enumerate(reversed(list(zip(*split)))):
         if any(node != nodes[0] for node in nodes):
             suffix_nodes_in_common = i
             break
@@ -754,7 +756,8 @@ class HttpStatusCheck(StatusCheck):
 
     @classmethod
     def _check_content_pattern(self, text_match, content):
-        content = content if isinstance(content, unicode) else unicode(content, "UTF-8")
+        if isinstance(content, bytes):
+            content = content.decode('utf-8')
         return re.search(text_match, content)
 
     def _run(self):
@@ -776,7 +779,7 @@ class HttpStatusCheck(StatusCheck):
                 },
             )
         except requests.RequestException as e:
-            result.error = u'Request error occurred: %s' % (e.message,)
+            result.error = u'Request error occurred: %s' % (e,)
             result.succeeded = False
         else:
             if self.status_code and resp.status_code != int(self.status_code):
@@ -822,7 +825,7 @@ class StatusCheckResult(models.Model):
             ('status_check', 'id'),  # used to speed up StatusCheck.last_result
         )
 
-    def __unicode__(self):
+    def __str__(self):
         return '%s: %s @%s' % (self.status, self.status_check.name, self.time)
 
     @property
@@ -839,7 +842,7 @@ class StatusCheckResult(models.Model):
         """
         try:
             diff = self.time_complete - self.time
-            return (diff.microseconds + (diff.seconds + diff.days * 24 * 3600) * 10 ** 6) / 1000
+            return (diff.microseconds + (diff.seconds + diff.days * 24 * 3600) * 10 ** 6) // 1000
         except:
             return None
 
@@ -852,7 +855,7 @@ class StatusCheckResult(models.Model):
             return self.error
 
     def save(self, *args, **kwargs):
-        if isinstance(self.raw_data, basestring):
+        if isinstance(self.raw_data, str):
             self.raw_data = self.raw_data[:RAW_DATA_LIMIT]
         return super(StatusCheckResult, self).save(*args, **kwargs)
 
@@ -883,7 +886,7 @@ class UserProfile(models.Model):
             user_data = user_data_subclass.objects.get_or_create(user=self, title=user_data_subclass.name)
         return AlertPluginUserData.objects.filter(user=self)
 
-    def __unicode__(self):
+    def __str__(self):
         return 'User profile: %s' % self.user.username
 
     def save(self, *args, **kwargs):
@@ -916,7 +919,7 @@ class Shift(models.Model):
     last_modified = models.DateTimeField()
     deleted = models.BooleanField(default=False)
 
-    def __unicode__(self):
+    def __str__(self):
         deleted = ''
         if self.deleted:
             deleted = ' (deleted)'

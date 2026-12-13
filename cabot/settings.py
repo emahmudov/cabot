@@ -273,7 +273,7 @@ AUTHENTICATION_BACKENDS = (
 AUTH_LDAP = force_bool(os.environ.get('AUTH_LDAP', False))
 
 if AUTH_LDAP:
-    from settings_ldap import *
+    from cabot.settings_ldap import *
     AUTHENTICATION_BACKENDS += tuple(['django_auth_ldap.backend.LDAPBackend'])
 
 # Github SSO

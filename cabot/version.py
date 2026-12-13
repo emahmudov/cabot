@@ -1,5 +1,7 @@
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _distribution_version
+
 try:
-    import pkg_resources
-    version = pkg_resources.require("cabot")[0].version
-except Exception, ImportError:
+    version = _distribution_version('cabot')
+except PackageNotFoundError:
     version = 'unknown'

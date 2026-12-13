@@ -24,6 +24,8 @@ def _recurring_component_to_events(component):
     Return a list of events as dictionaries
     """
     rrule_as_str = component.get('rrule').to_ical()
+    if isinstance(rrule_as_str, bytes):
+        rrule_as_str = rrule_as_str.decode('utf-8')
     recur_rule = rrule.rrulestr(rrule_as_str,
                                 dtstart=ensure_tzaware(component.decoded('dtstart')))
     recur_set = rrule.rruleset()
